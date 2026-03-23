@@ -141,17 +141,20 @@ export async function createMarkdownProcessor(
 	// Stringify to HTML
 	parser.use(rehypeRaw).use(rehypeStringify, { allowDangerousHtml: true });
 
+	const constructVfile = (content: string, fileURL?: URL, frontmatter?: Record<string, any>) =>
+		new VFile({
+			value: content,
+			path: fileURL,
+			data: {
+				astro: {
+					frontmatter: frontmatter ?? {},
+				},
+			},
+		});
+
 	return {
 		async render(content, renderOpts) {
-			const vfile = new VFile({
-				value: content,
-				path: renderOpts?.fileURL,
-				data: {
-					astro: {
-						frontmatter: renderOpts?.frontmatter ?? {},
-					},
-				},
-			});
+			const vfile = constructVfile(content, renderOpts?.fileURL, renderOpts?.frontmatter);
 
 			const result = await parser.process(vfile).catch((err) => {
 				// Ensure that the error message contains the input filename
@@ -160,6 +163,31 @@ export async function createMarkdownProcessor(
 				console.error(err);
 				throw err;
 			});
+
+			return {
+				code: String(result.value),
+				metadata: {
+					headings: result.data.astro?.headings ?? [],
+					localImagePaths: result.data.astro?.localImagePaths ?? [],
+					remoteImagePaths: result.data.astro?.remoteImagePaths ?? [],
+					frontmatter: result.data.astro?.frontmatter ?? {},
+				},
+			};
+		},
+
+		renderSync(content, renderOpts) {
+			const vfile = constructVfile(content, renderOpts?.fileURL, renderOpts?.frontmatter);
+
+			let result;
+			try {
+				result = parser.processSync(vfile);
+			} catch (err) {
+				// Ensure that the error message contains the input filename
+				// to make it easier for the user to fix the issue
+				err = prefixError(err, `Failed to parse Markdown file "${vfile.path}"`);
+				console.error(err);
+				throw err;
+			}
 
 			return {
 				code: String(result.value),

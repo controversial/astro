@@ -76,6 +76,11 @@ export interface MarkdownProcessor {
 		content: string,
 		opts?: MarkdownProcessorRenderOptions,
 	) => Promise<MarkdownProcessorRenderResult>;
+
+	renderSync: (
+		content: string,
+		opts?: MarkdownProcessorRenderOptions,
+	) => MarkdownProcessorRenderResult;
 }
 
 export interface MarkdownProcessorRenderOptions {
